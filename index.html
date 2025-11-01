@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فرم پرسونای کاربر — نوایار سفر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --brand-orange:#FF6B35;
+      --brand-purple:#6F42C1;
+      --bg:#F7F8FA;
+      --text:#1F2937;
+      --muted:#6B7280;
+      --card:#FFFFFF;
+      --border:#E5E7EB;
+      --success:#22C55E;
+      --danger:#EF4444;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:linear-gradient(135deg,var(--brand-orange) 0%,var(--brand-purple) 100%) fixed;
+      font-family:"Vazirmatn",system-ui,-apple-system,Segoe UI,Roboto;
+      color:var(--text);
+    }
+    .wrap{
+      max-width:680px; margin:0 auto; padding:24px 16px 64px;
+    }
+    .card{
+      background:var(--card); border:1px solid var(--border);
+      border-radius:16px; padding:20px; box-shadow:0 16px 32px rgba(0,0,0,.08);
+    }
+    h1{font-size:22px; margin:0 0 8px; font-weight:800; color:var(--text)}
+    p.lead{margin:0 0 16px; color:var(--muted)}
+    .section-title{margin:24px 0 8px; font-weight:800; color:var(--brand-purple)}
+    .grid{display:grid; gap:12px}
+    @media(min-width:640px){ .grid-2{grid-template-columns:1fr 1fr} }
+    label{display:block; font-weight:600; margin-bottom:6px}
+    input[type="text"], input[type="email"], input[type="number"], textarea, select{
+      width:100%; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:#fff; font:inherit;
+    }
+    textarea{min-height:96px; resize:vertical}
+    .row{display:flex; flex-wrap:wrap; gap:8px}
+    .chip{display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--border);
+      border-radius:999px; background:#fff; cursor:pointer; user-select:none}
+    .chip input{accent-color:var(--brand-orange)}
+    .actions{display:flex; gap:12px; align-items:center; margin-top:16px}
+    button{
+      appearance:none; border:none; border-radius:12px; padding:12px 16px; font-weight:700; cursor:pointer;
+    }
+    .btn-primary{background:linear-gradient(90deg,var(--brand-orange),var(--brand-purple)); color:#fff}
+    .btn-secondary{background:#fff; color:var(--brand-purple); border:1px solid var(--brand-purple)}
+    .muted{color:var(--muted); font-size:12px}
+    .footer{margin-top:16px; text-align:center; color:#fff}
+    .toast{position:fixed; inset-inline:16px; bottom:16px; background:#111; color:#fff; padding:12px 14px; border-radius:12px; opacity:0; transform:translateY(8px); transition:.3s; z-index:9999}
+    .toast.show{opacity:1; transform:translateY(0)}
+    .required:after{content:" *"; color:var(--danger)}
+    .bar{height:6px; background:linear-gradient(90deg,var(--brand-orange),var(--brand-purple)); border-radius:999px; margin:12px 0 16px}
+    .note{background:#FFF4ED; border:1px dashed #FFB699; padding:10px 12px; border-radius:12px; color:#7A3B1D; margin-bottom:12px}
+    .badge{display:inline-block; background:#EEE9FF; color:#43256E; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700}
+    .divider{height:1px; background:var(--border); margin:8px 0 12px}
+  </style>
+  <!-- EmailJS (client-side email) -->
+  <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+  <script>
+    // === تنظیمات ایمیل‌جی‌اس ===
+    // 1) به https://www.emailjs.com بروید، ثبت‌نام کنید
+    // 2) یک service بسازید (service_xxx) و یک template (template_xxx) با فیلدهای زیر
+    // 3) public key خود را یادداشت کنید
+    // 4) مقادیر زیر را جایگزین کنید
+    const EMAILJS_PUBLIC_KEY   = "P1Jz_AiydO7-2CiC-";
+    const EMAILJS_SERVICE_ID   = "service_rn1hw08";
+    const EMAILJS_TEMPLATE_ID  = "template_6m6h69f";
+    // در template، گیرنده را ایمیل زیر قرار دهید یا از فیلد recipient_email استفاده کنید
+    const RECIPIENT_EMAIL      = "Pooraghaeedelara@gmail.com";
+
+    document.addEventListener("DOMContentLoaded", function(){
+      if (window.emailjs) {
+        emailjs.init(EMAILJS_PUBLIC_KEY);
+      }
+      const form = document.getElementById("personaForm");
+      form.addEventListener("submit", async function(e){
+        e.preventDefault();
+        const submitBtn = document.getElementById("submitBtn");
+        submitBtn.disabled = true; submitBtn.textContent = "در حال ارسال...";
+
+        // جمع‌آوری داده‌ها
+        const data = Object.fromEntries(new FormData(form).entries());
+        // گزینه‌های چندتایی (چک‌باکس‌ها) را به آرایه/رشته تبدیل می‌کنیم
+        data.travel_types = [...document.querySelectorAll('input[name="travel_types"]:checked')].map(i=>i.value).join(", ");
+        data.experiences  = [...document.querySelectorAll('input[name="experiences"]:checked')].map(i=>i.value).join(", ");
+        data.concerns     = [...document.querySelectorAll('input[name="concerns"]:checked')].map(i=>i.value).join(", ");
+        data.group_split  = [...document.querySelectorAll('input[name="group_split"]:checked')].map(i=>i.value).join(", ");
+        data.guidance     = [...document.querySelectorAll('input[name="guidance"]:checked')].map(i=>i.value).join(", ");
+
+        // گیرنده
+        data.recipient_email = RECIPIENT_EMAIL;
+
+        // اگر EmailJS تنظیم نشده بود، fallback به mailto
+        if (!EMAILJS_PUBLIC_KEY || EMAILJS_PUBLIC_KEY === "YOUR_PUBLIC_KEY") {
+          const body = encodeURIComponent(JSON.stringify(data, null, 2));
+          window.location.href = `mailto:${RECIPIENT_EMAIL}?subject=%D9%81%D8%B1%D9%85%20%D9%BE%D8%B1%D8%B3%D9%88%D9%86%D8%A7%20%D9%86%D9%88%D8%A7%DB%8C%D8%A7%D8%B1&body=${body}`;
+          showToast("ایمیل‌جی‌اس تنظیم نشده؛ با mailto ارسال شد.");
+          submitBtn.disabled = false; submitBtn.textContent = "ارسال پاسخ";
+          return;
+        }
+
+        try{
+          const result = await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, data);
+          showToast("✅ پاسخ شما با موفقیت ارسال شد. ممنون که کمک می‌کنید!");
+          form.reset();
+        }catch(err){
+          console.error(err);
+          showToast("❌ خطا در ارسال. تنظیمات EmailJS را بررسی کنید.");
+        }finally{
+          submitBtn.disabled = false; submitBtn.textContent = "ارسال پاسخ";
+        }
+      });
+    });
+
+    function showToast(msg){
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(()=> t.classList.remove("show"), 3500);
+    }
+  </script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="badge">نوایار سفر • Persona Form</div>
+      <h1>🧍‍♀️ فرم پرسونای کاربر — اپلیکیشن گردشگری «نوایار سفر»</h1>
+      <p class="lead">هدف: شناخت کاربران واقعی برای طراحی بهتر تجربه سفر در اپلیکیشن. (پرکردن ~۵ دقیقه)</p>
+      <div class="bar" aria-hidden="true"></div>
+
+      <form id="personaForm" class="grid">
+        <!-- بخش ۱ -->
+        <div class="section-title">🧠 بخش ۱: مشخصات کلی</div>
+        <div class="grid grid-2">
+          <div>
+            <label for="name">نام (اختیاری)</label>
+            <input id="name" name="name" type="text" placeholder="مثلاً: مهسا">
+          </div>
+          <div>
+            <label for="age" class="required">سن</label>
+            <input id="age" name="age" type="number" min="10" max="90" required placeholder="مثلاً: ۲۴">
+          </div>
+        </div>
+        <div class="grid grid-2">
+          <div>
+            <label for="gender" class="required">جنسیت</label>
+            <select id="gender" name="gender" required>
+              <option value="">انتخاب کنید…</option>
+              <option>زن</option>
+              <option>مرد</option>
+              <option>سایر</option>
+            </select>
+          </div>
+          <div>
+            <label for="city" class="required">شهر محل زندگی</label>
+            <input id="city" name="city" type="text" required placeholder="مثلاً: تهران">
+          </div>
+        </div>
+        <div class="grid grid-2">
+          <div>
+            <label for="job">شغل / وضعیت تحصیلی</label>
+            <input id="job" name="job" type="text" placeholder="مثلاً: دانشجو / طراح UI">
+          </div>
+          <div>
+            <label for="marital" class="required">وضعیت تأهل</label>
+            <select id="marital" name="marital" required>
+              <option value="">انتخاب کنید…</option>
+              <option>مجرد</option>
+              <option>متأهل</option>
+              <option>همراه خانواده</option>
+              <option>گروه دوستان</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-2">
+          <div>
+            <label class="required">میزان استفاده از اینترنت و اپلیکیشن‌ها</label>
+            <select name="internet_usage" required>
+              <option value="">انتخاب کنید…</option>
+              <option>کم</option>
+              <option>متوسط</option>
+              <option>زیاد</option>
+            </select>
+          </div>
+          <div>
+            <label class="required">دستگاه پرکاربرد</label>
+            <select name="device" required>
+              <option value="">انتخاب کنید…</option>
+              <option>موبایل</option>
+              <option>تبلت</option>
+              <option>لپ‌تاپ</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- بخش ۲ -->
+        <div class="section-title">🧳 بخش ۲: عادت‌های سفر</div>
+        <div class="grid grid-2">
+          <div>
+            <label class="required">هر چند وقت یک‌بار سفر می‌روی؟</label>
+            <select name="freq" required>
+              <option value="">انتخاب کنید…</option>
+              <option>هر ماه</option>
+              <option>هر فصل</option>
+              <option>سالی یک‌بار</option>
+              <option>به‌ندرت</option>
+            </select>
+          </div>
+          <div>
+            <label class="required">معمولاً با چه کسانی سفر می‌روی؟</label>
+            <select name="companions" required>
+              <option value="">انتخاب کنید…</option>
+              <option>تنهایی</option>
+              <option>با خانواده</option>
+              <option>با دوستان</option>
+              <option>تور گروهی</option>
+            </select>
+          </div>
+        </div>
+
+        <label>چه مقصدهایی را ترجیح می‌دهی؟</label>
+        <div class="row">
+          <label class="chip"><input type="checkbox" name="travel_types" value="جنگل"> جنگل</label>
+          <label class="chip"><input type="checkbox" name="travel_types" value="کویر"> کویر</label>
+          <label class="chip"><input type="checkbox" name="travel_types" value="تاریخی"> تاریخی</label>
+          <label class="chip"><input type="checkbox" name="travel_types" value="شهری"> شهری</label>
+          <label class="chip"><input type="checkbox" name="travel_types" value="ساحلی"> ساحلی</label>
+        </div>
+
+        <label>چه تجربه‌هایی جذاب‌تر است؟</label>
+        <div class="row">
+          <label class="chip"><input type="checkbox" name="experiences" value="ماجراجویی"> ماجراجویی</label>
+          <label class="chip"><input type="checkbox" name="experiences" value="آرامش/استراحت"> آرامش/استراحت</label>
+          <label class="chip"><input type="checkbox" name="experiences" value="عکاسی"> عکاسی</label>
+          <label class="chip"><input type="checkbox" name="experiences" value="غذاهای محلی"> غذاهای محلی</label>
+          <label class="chip"><input type="checkbox" name="experiences" value="خرید"> خرید</label>
+          <label class="chip"><input type="checkbox" name="experiences" value="بازدید فرهنگی"> بازدید فرهنگی</label>
+        </div>
+
+        <label for="seek">در سفر بیشتر دنبال چه چیزی هستی؟</label>
+        <textarea id="seek" name="seek" placeholder="مثلاً: آرامش و غذاهای محلی"></textarea>
+
+        <div class="divider"></div>
+
+        <!-- بخش ۳ -->
+        <div class="section-title">💰 بخش ۳: خرج و برنامه‌ریزی</div>
+        <div class="grid grid-2">
+          <div>
+            <label class="required">بودجه معمول سفر</label>
+            <select name="budget" required>
+              <option value="">انتخاب کنید…</option>
+              <option>کمتر از ۱ میلیون</option>
+              <option>۱–۵ میلیون</option>
+              <option>۵–۱۰ میلیون</option>
+              <option>بیشتر از ۱۰ میلیون</option>
+            </select>
+          </div>
+          <div>
+            <label class="required">برای برنامه‌ریزی از چه منابعی استفاده می‌کنی؟</label>
+            <div class="row">
+              <label class="chip"><input type="checkbox" name="planning_sources" value="گوگل/شبکه‌های اجتماعی"> گوگل/شبکه‌های اجتماعی</label>
+              <label class="chip"><input type="checkbox" name="planning_sources" value="توصیه دوستان"> توصیه دوستان</label>
+              <label class="chip"><input type="checkbox" name="planning_sources" value="آژانس‌ها"> آژانس‌ها</label>
+              <label class="chip"><input type="checkbox" name="planning_sources" value="اپلیکیشن‌ها"> اپلیکیشن‌ها</label>
+            </div>
+          </div>
+        </div>
+
+        <label for="apps">تا حالا از اپ سفر استفاده کرده‌ای؟ کدام؟</label>
+        <input id="apps" name="apps" type="text" placeholder="نام اپ‌ها">
+
+        <label for="annoy">چه چیزی در اپ‌های سفر آزاردهنده است؟</label>
+        <textarea id="annoy" name="annoy" placeholder="نظر شما..."></textarea>
+
+        <label for="wish">چه ویژگی جدیدی دوست داری؟</label>
+        <textarea id="wish" name="wish" placeholder="ایده‌هایت را بنویس..."></textarea>
+
+        <div class="divider"></div>
+
+        <!-- بخش ۴ -->
+        <div class="section-title">🗺 نیازهای خاص</div>
+
+        <label>بیشتر نگران چه چیزی هستی؟</label>
+        <div class="row">
+          <label class="chip"><input type="checkbox" name="concerns" value="امنیت"> امنیت</label>
+          <label class="chip"><input type="checkbox" name="concerns" value="هزینه"> هزینه</label>
+          <label class="chip"><input type="checkbox" name="concerns" value="گم‌شدن/مسیر"> گم‌شدن/مسیر</label>
+          <label class="chip"><input type="checkbox" name="concerns" value="رزرو اقامت"> رزرو اقامت</label>
+          <label class="chip"><input type="checkbox" name="concerns" value="هماهنگی با هم‌سفرها"> هماهنگی با هم‌سفرها</label>
+        </div>
+
+        <label>تقسیم هزینه در سفر گروهی؟</label>
+        <div class="row">
+          <label class="chip"><input type="checkbox" name="group_split" value="دونگ دستی"> دونگ دستی</label>
+          <label class="chip"><input type="checkbox" name="group_split" value="انتقال بانکی"> انتقال بانکی</label>
+          <label class="chip"><input type="checkbox" name="group_split" value="یادداشت در گوشی"> یادداشت در گوشی</label>
+          <label class="chip"><input type="checkbox" name="group_split" value="اپ/کیف پول اشتراکی"> اپ/کیف پول اشتراکی</label>
+        </div>
+
+        <label class="required">آیا برنامه پیشنهادی سفر را دوست داری؟</label>
+        <select name="like_itinerary" required>
+          <option value="">انتخاب کنید…</option>
+          <option>بله</option>
+          <option>نه</option>
+          <option>بستگی دارد</option>
+        </select>
+
+        <label>چه نوع راهنمایی از اپ بگیری؟</label>
+        <div class="row">
+          <label class="chip"><input type="checkbox" name="guidance" value="پیشنهاد مقصد"> پیشنهاد مقصد</label>
+          <label class="chip"><input type="checkbox" name="guidance" value="برنامه سفر بر اساس بودجه"> برنامه سفر بر اساس بودجه</label>
+          <label class="chip"><input type="checkbox" name="guidance" value="جاهای دیدنی/رستوران‌های اطراف"> جاهای دیدنی/رستوران‌های اطراف</label>
+          <label class="chip"><input type="checkbox" name="guidance" value="تخفیف و پیشنهاد ویژه"> تخفیف و پیشنهاد ویژه</label>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- بخش ۵ -->
+        <div class="section-title">💬 احساسات</div>
+        <label for="emotion">وقتی به سفر فکر می‌کنی، چه احساسی داری؟</label>
+        <textarea id="emotion" name="emotion" placeholder="مثلاً: هیجان و کنجکاوی"></textarea>
+
+        <label for="retention">چه چیزی باعث می‌شود دوباره از اپ استفاده کنی؟</label>
+        <textarea id="retention" name="retention" placeholder="مثلاً: برنامه‌ریزی سریع، پیشنهادهای دقیق..."></textarea>
+
+        <label for="dream">سفر دلخواهت را در یک جمله بنویس</label>
+        <input id="dream" name="dream" type="text" placeholder="یک جمله کوتاه...">
+
+        <div class="divider"></div>
+
+        <!-- اطلاعات تماس اختیاری -->
+        <div class="section-title">📧 تماس (اختیاری)</div>
+        <div class="grid grid-2">
+          <div>
+            <label for="email">ایمیل</label>
+            <input id="email" name="email" type="email" placeholder="you@example.com">
+          </div>
+          <div>
+            <label for="phone">شماره تماس</label>
+            <input id="phone" name="phone" type="text" placeholder="09xxxxxxxxx">
+          </div>
+        </div>
+
+        <div class="note">با ارسال فرم، با جمع‌آوری پاسخ‌ها برای پژوهش UX موافقم.</div>
+        <div class="actions">
+          <button id="submitBtn" class="btn-primary" type="submit">ارسال پاسخ</button>
+          <button class="btn-secondary" type="reset">پاک‌کردن</button>
+        </div>
+        <p class="muted">اگر ارسال خودکار کار نکرد، پاسخ‌ها در دستگاه شما ذخیره نمی‌شوند. لطفاً دوباره تلاش کنید.</p>
+      </form>
+    </div>
+    <div class="footer">© نوایار سفر</div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
